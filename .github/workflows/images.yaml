@@ -107,8 +107,8 @@ jobs:
         run: hack/image-test.sh release
 
       # Also picks the floating tags (latest, vX, vX.Y), right before the push.
-      - name: Push and sign images
-        id: push
+      - id: push
+        name: Push and sign images
         env:
           GH_TOKEN: ${{ github.token }}
           IMMUTABLE: ${{ inputs.immutable }}
