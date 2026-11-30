@@ -33,52 +33,10 @@ fills that gap with:
 
 ## Install
 
-### apt (Debian, Ubuntu)
+### Packages
 
-The apt repository follows the newest upstream release. It needs apt 2.3.10 or newer
-(Debian 12, Ubuntu 22.04 and later) for the inline key in the sources file:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/podman-container-tools-community/buildah/main/packaging/apt/buildah.sources |
-  sudo tee /etc/apt/sources.list.d/buildah.sources
-sudo apt update
-sudo apt install buildah
-```
-
-The repository only serves the newest release: after a new upstream release, the `.deb`
-URLs in an older cached index are gone (404), so run `sudo apt update` before
-`apt install` or `apt upgrade`. To stay on one release, replace
-`releases/latest/download` in the URI with `releases/download/vX.Y.Z`.
-
-The packages use epoch 3, so they stay installed when the distribution ships its own
-buildah update. To go back to the distribution's package, remove the source and run
-`sudo apt install --allow-downgrades buildah=<version>`.
-
-The package depends on the distribution's package with `/etc/containers`
-(`golang-github-containers-common` or `containers-common`), because buildah refuses to
-pull without its `policy.json`, and on `netavark` (see [Limitations](#limitations)). It
-recommends an OCI runtime (`crun` or `runc`), `uidmap`, `fuse-overlayfs` and `passt`
-(`pasta`, rootless networking for `RUN` with a private network). Ubuntu 22.04 has no
-netavark package, so buildah 1.44 and newer cannot be installed there.
-
-### rpm (Fedora, RHEL, openSUSE)
-
-There is no dnf repository. Download the package from the release, check its signature
-(`dnf install` does not check local files) and install it:
-
-```sh
-sudo rpm --import https://raw.githubusercontent.com/podman-container-tools-community/buildah/main/packaging/gpg.asc
-rpm -K buildah-1.46.0-1.x86_64.rpm
-sudo dnf install ./buildah-1.46.0-1.x86_64.rpm
-```
-
-`rpm -K` has to report `signatures OK`. The packages use epoch 3 (Fedora's buildah uses
-2), so `dnf upgrade` does not switch back to the distribution's buildah. Upstream's
-own COPR builds use epoch 102 and win over these packages.
-
-The deb and rpm packages and the apt repository are signed with the GPG key in
-[`packaging/gpg.asc`](packaging/gpg.asc)
-(`59E1 335F 8162 F5DF FE1D  4DA9 7243 E2C2 DA62 80BC`).
+The packages are published through the
+[distribution](https://github.com/podman-container-tools-community/distribution) repository.
 
 ### Image
 
@@ -139,10 +97,10 @@ compiled from Go:
   bundles) is listed in `static-libraries.spdx.json`, which is in the archive and in the
   image under `/usr/share/sbom/buildah/`, and merged into both SBOMs. The image's SBOM:
   `docker buildx imagetools inspect ghcr.io/podman-container-tools-community/buildah:latest --format '{{ json .SBOM }}'`.
-- The apt repository metadata (`InRelease`) and the rpm packages are additionally signed
-  with a GPG key, because apt and rpm cannot verify sigstore signatures; apt verifies
-  the deb packages through the checksums in the signed `InRelease`. The key is kept in
-  this repository's secrets and used only by the release workflow.
+- The deb and rpm packages are additionally GPG-signed for apt and rpm, which cannot
+  verify sigstore signatures; the
+  [distribution](https://github.com/podman-container-tools-community/distribution)
+  repository documents the key.
 - Every release is built with the newest stable Go, not the minimum in upstream's
   `go.mod` (exceptions are listed in [`.github/actions/setup`](.github/actions/setup/action.yaml)).
   The Go version used is recorded in each binary (`go version -m`).
@@ -162,8 +120,9 @@ all had patch releases in 2026), so there is no version list to maintain here.
 
 New upstream releases are picked up automatically, usually within six hours. Each
 release is built and tested ([`test/`](test)) before anything is published, then
-released here with binaries, packages, the apt repository and images on `ghcr.io`, all
-signed.
+released here with binaries, packages and images on `ghcr.io`, all signed. The
+distribution repository adds the packages to its APT and RPM indices within about two
+hours.
 
 Image tags: `vX.Y.Z` and `vX.Y.Z-immutable` always, `vX.Y` for the newest release of a
 minor, `vX` for the newest release of a major and `latest` for the newest upstream
@@ -269,13 +228,8 @@ this means:
   (`.local`) or systemd-resolved specific behaviour.
 - **No default configuration.** The binary does not install `/etc/containers`. The
   packages depend on the distribution's package that owns it
-  (`golang-github-containers-common` on Debian and Ubuntu, `containers-common` on rpm
-  distributions); the image ships `policy.json`, `containers.conf` and `registries.conf`.
-- **The apt repository serves only the newest release.** Its sources point at
-  `releases/latest/download`, so once a new upstream release is published, the `.deb`
-  URLs in a cached index return 404 until `sudo apt update` runs (see
-  [apt](#apt-debian-ubuntu)). This is by design; there is no package pool with older
-  releases.
+  (`golang-github-containers-common` on Debian and Ubuntu, `containers-common` or
+  openSUSE's `libcontainers-common` on rpm distributions); the image ships `policy.json`, `containers.conf` and `registries.conf`.
 - **Linux only**, `amd64` and `arm64`. The arm64 binary is cross-compiled and checked to
   be static, but its functional tests do not run: CI tests on amd64 only.
 
