@@ -173,7 +173,6 @@ test/                                bats tests for the binary and the image
 .github/workflows/images.yaml        called by release.yaml and rebuild.yaml: image build, test, push, signing
 .github/workflows/rebuild.yaml       weekly and on image changes: rebuild images from released binaries
 .github/linters/                     actionlint and zizmor configuration for super-linter
-packaging/gpg.asc                    public GPG key for the packages (the distribution repository uses it too)
 packaging/image/                     policy.json, containers.conf, registries.conf and storage.conf for the image
 renovate.json                        base image, action, mise tool and libseccomp updates
 mise.toml, mise.lock                 zig, goreleaser, syft, cosign and bats, installed with mise

@@ -58,17 +58,16 @@ Download the package from the release, check its signature (`dnf install` and
 `zypper install` do not check local files) and install it:
 
 ```sh
-sudo rpm --import https://raw.githubusercontent.com/podman-container-tools-community/buildah/main/packaging/gpg.asc
+sudo rpm --import https://podman-container-tools-community.github.io/distribution/gpg.asc
 rpm -K buildah-1.46.1-1.x86_64.rpm
 sudo dnf install ./buildah-1.46.1-1.x86_64.rpm      # or: sudo zypper install ./buildah-1.46.1-1.x86_64.rpm
 ```
 
 `rpm -K` has to report `signatures OK`.
 
-The deb and rpm packages are signed with the GPG key in
-[`packaging/gpg.asc`](packaging/gpg.asc)
-(`59E1 335F 8162 F5DF FE1D  4DA9 7243 E2C2 DA62 80BC`); the distribution repository signs
-its indices with the same key.
+The deb and rpm packages are signed with the GPG key that the distribution repository
+publishes ([`packaging/gpg.asc`](https://github.com/podman-container-tools-community/distribution/blob/main/packaging/gpg.asc),
+`59E1 335F 8162 F5DF FE1D  4DA9 7243 E2C2 DA62 80BC`) and that signs its indices too.
 
 ### Image
 

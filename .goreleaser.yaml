@@ -134,8 +134,8 @@ nfpms:
         dst: /usr/share/doc/buildah/LICENSE
       - src: contrib/completions/bash/buildah
         dst: /usr/share/bash-completion/completions/buildah
-    # Signed with the repository's GPG key (packaging/gpg.asc) when GPG_KEY_PATH is set;
-    # the passphrase comes from NFPM_PASSPHRASE.
+    # Signed with the GPG key of the distribution repository (its packaging/gpg.asc) when
+    # GPG_KEY_PATH is set; the passphrase comes from NFPM_PASSPHRASE.
     rpm:
       group: Applications/System
       signature:

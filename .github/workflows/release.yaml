@@ -86,7 +86,8 @@ jobs:
         with:
           version: ${{ inputs.version }}
 
-      # Key for the deb/rpm signatures (packaging/gpg.asc).
+      # Key for the deb/rpm signatures; the public key is published by the distribution
+      # repository (packaging/gpg.asc there).
       - name: Import GPG key
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
