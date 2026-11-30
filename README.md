@@ -38,9 +38,6 @@ fills that gap with:
 The packages are published through the
 [distribution](https://github.com/podman-container-tools-community/distribution) repository.
 
-The package needs the distribution's `netavark` (see [Limitations](#limitations)), so
-buildah 1.44 and newer cannot be installed on Ubuntu 22.04.
-
 ### Image
 
 ```sh
@@ -100,12 +97,10 @@ compiled from Go:
   bundles) is listed in `static-libraries.spdx.json`, which is in the archive and in the
   image under `/usr/share/sbom/buildah/`, and merged into both SBOMs. The image's SBOM:
   `docker buildx imagetools inspect ghcr.io/podman-container-tools-community/buildah:latest --format '{{ json .SBOM }}'`.
-- The deb and rpm packages and the indices of the
+- The deb and rpm packages are additionally GPG-signed for apt and rpm, which cannot
+  verify sigstore signatures; the
   [distribution](https://github.com/podman-container-tools-community/distribution)
-  repository are additionally signed with a GPG key, because apt and rpm cannot verify
-  sigstore signatures; apt verifies the deb packages through the checksums in the signed
-  `InRelease`. The key is kept in the secrets of this repository and of the
-  distribution repository and used only by their release and publish workflows.
+  repository documents the key.
 - Every release is built with the newest stable Go, not the minimum in upstream's
   `go.mod` (exceptions are listed in [`.github/actions/setup`](.github/actions/setup/action.yaml)).
   The Go version used is recorded in each binary (`go version -m`).
