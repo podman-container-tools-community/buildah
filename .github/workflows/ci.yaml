@@ -1,7 +1,7 @@
 name: ci
 
 # Builds and tests the newest upstream release of every minor version without
-# publishing anything. A pull request that only changes Markdown (README.md, AGENTS.md)
+# publishing anything. A pull request that only changes Markdown (README.md, CONTRIBUTING.md)
 # builds nothing: the test job is skipped, and so is the fail gate, which counts as
 # passed. The workflow still runs for the required check, unlike a paths filter.
 
