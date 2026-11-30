@@ -166,8 +166,9 @@ released here with binaries, packages, the apt repository and images on `ghcr.io
 signed.
 
 Image tags: `vX.Y.Z` and `vX.Y.Z-immutable` always, `vX.Y` for the newest release of a
-minor, `vX` and `latest` for the newest upstream release by version (not upstream's
-GitHub "latest" flag, which a backport release of an older minor can take).
+minor, `vX` for the newest release of a major and `latest` for the newest upstream
+release, all by version (not upstream's GitHub "latest" flag, which a backport release of
+an older minor can take).
 `vX.Y.Z-immutable` is pushed once by the release and never moves.
 
 Releases are built by the pipeline on `main`; the release notes name the pipeline

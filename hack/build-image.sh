@@ -8,10 +8,11 @@
 # Every architecture found is built (no emulation needed); --load loads the host's as
 # <local tag>.
 # --push pushes all of them to <image> with the tags for VERSION: vX.Y.Z, vX.Y if it is
-# the newest upstream release of its minor, vX and latest if it is the newest upstream
-# release (hack/upstream-releases.sh, asked right before the push), then signs the
-# manifest list with cosign (keyless). With IMMUTABLE=true (the release only) the signed
-# manifest list also gets the tag vX.Y.Z-immutable, unless that tag exists already.
+# the newest upstream release of its minor, vX if it is the newest of its major, latest
+# if it is the newest upstream release (hack/upstream-releases.sh, asked right before the
+# push), then signs the manifest list with cosign (keyless). With IMMUTABLE=true (the
+# release only) the signed manifest list also gets the tag vX.Y.Z-immutable, unless that
+# tag exists already.
 # VERSION (also needed to pick the archives of a <release dir>), REVISION (the upstream
 # commit) and CREATED (its date, RFC 3339) are set by the workflows.
 # Needs Docker with buildx (a docker-container builder for --push), jq and, for --push,
@@ -97,16 +98,18 @@ case "${mode}" in
   ;;
 --push)
   : "${VERSION:?}" "${REVISION:?}" "${CREATED:?}"
-  # Floating tags: latest and vX follow the newest upstream release, vX.Y the newest
-  # release of that minor. The newest by version, not upstream's GitHub "latest" flag:
-  # that flag moves to a backport release of an older minor unless upstream resets it.
+  # Floating tags: latest follows the newest upstream release, vX the newest release of
+  # that major, vX.Y the newest release of that minor. The newest by version, not
+  # upstream's GitHub "latest" flag: that flag moves to a backport release of an older
+  # minor unless upstream resets it.
   # Asked here, right before the push (a cache hit after the image test), not when the
   # workflow starts: a run still going when upstream releases a newer version must not
   # move these tags back to its own version.
   releases="$("${repo}/hack/upstream-releases.sh")"
   tags=("${VERSION}")
   [[ "${VERSION}" != "$(grep -F "${VERSION%.*}." <<<"${releases}" | tail -1)" ]] || tags+=("${VERSION%.*}")
-  [[ "${VERSION}" != "$(tail -1 <<<"${releases}")" ]] || tags+=("${VERSION%%.*}" latest)
+  [[ "${VERSION}" != "$(grep -F "${VERSION%%.*}." <<<"${releases}" | tail -1)" ]] || tags+=("${VERSION%%.*}")
+  [[ "${VERSION}" != "$(tail -1 <<<"${releases}")" ]] || tags+=(latest)
   # The pinned base image, for the base.* annotations.
   base="$(sed -n 's/^FROM \([^ ]*\) AS base$/\1/p' "${repo}/Dockerfile")"
   description="Community-built static ${NAME} ${VERSION} (upstream: github.com/${UPSTREAM})"
