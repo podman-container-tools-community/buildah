@@ -2,9 +2,11 @@ name: release
 run-name: ${{ inputs.version }}
 
 # Releases the upstream version given as input: GitHub release with binaries, signed
-# deb/rpm packages, apt repository, SBOMs, cosign signature and build provenance, then
+# deb/rpm packages, SBOMs, cosign signature and build provenance, then
 # the images on ghcr.io through images.yaml. test.yaml (build and functional tests) has
-# to pass first, and the release stays a draft until the images are pushed.
+# to pass first, and the release stays a draft until the images are pushed. apt and dnf
+# get the packages through the distribution repository, which indexes the release assets
+# (github.com/podman-container-tools-community/distribution).
 #
 # Runs on main only, so every release is built by the current pipeline and signed with
 # one identity: release.yaml@refs/heads/main for checksums.txt, images.yaml@refs/heads/main
@@ -84,7 +86,7 @@ jobs:
         with:
           version: ${{ inputs.version }}
 
-      # Key for the deb/rpm signatures and the apt repository (packaging/gpg.asc).
+      # Key for the deb/rpm signatures (packaging/gpg.asc).
       - name: Import GPG key
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -102,31 +104,6 @@ jobs:
           GITHUB_REPOSITORY_NAME: ${{ github.event.repository.name }}
           PIPELINE_COMMIT: ${{ github.sha }}
           NFPM_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-
-      # Flat apt repository in the release assets; packaging/apt/buildah.sources points at
-      # releases/latest/download, which follows the newest upstream release. goreleaser
-      # leaves the release as a draft, so it is published only with these files.
-      - name: Add apt repository
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-          GPG_FINGERPRINT: 59E1335F8162F5DFFE1D4DA97243E2C2DA6280BC
-        run: |
-          command -v apt-ftparchive >/dev/null || sudo apt-get install -y --no-install-recommends apt-utils
-          mkdir "${RUNNER_TEMP}/apt"
-          cp dist/*.deb "${RUNNER_TEMP}/apt/"
-          cd "${RUNNER_TEMP}/apt"
-          apt-ftparchive packages . > Packages
-          xz -k Packages
-          apt-ftparchive release . > "${RUNNER_TEMP}/Release"
-          mv "${RUNNER_TEMP}/Release" Release
-          sign() {
-            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "${GPG_FINGERPRINT}" "$@" <<< "${GPG_PASSPHRASE}"
-          }
-          sign --clearsign -o InRelease Release
-          sign --armor --detach-sign -o Release.gpg Release
-          gh release upload "${VERSION}" Packages Packages.xz Release InRelease Release.gpg \
-            --repo "${GITHUB_REPOSITORY}" --clobber
 
       # Before the release is published: a failed attestation leaves a draft, which the
       # next sync.yaml run replaces.
@@ -183,11 +160,11 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      # GitHub's latest release (and with it the apt repository) follows the newest
-      # upstream release by version, not upstream's GitHub "latest" flag: that flag moves
-      # to a backport release of an older minor unless upstream resets it. Asked here,
-      # right before publishing, not when the run starts: a run still going when upstream
-      # releases a newer version must not take latest back.
+      # GitHub's latest release follows the newest upstream release by version, not
+      # upstream's GitHub "latest" flag: that flag moves to a backport release of an older
+      # minor unless upstream resets it. Asked here, right before publishing, not when the
+      # run starts: a run still going when upstream releases a newer version must not take
+      # latest back.
       - name: Publish release
         run: |
           set -o pipefail
