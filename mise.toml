@@ -5,7 +5,7 @@
 # depends on the release being built (see .github/actions/setup).
 [tools]
 bats = "1.14.0"
-cosign = "3.1.4"
+cosign = "3.1.6"
 goreleaser = "2.20.3"
 syft = "1.57.2"
 zig = "0.17.0"
