@@ -334,7 +334,12 @@ Conventions:
   upstream releases a newer version must not move them back to its own.
   `vX.Y.Z-immutable` is pushed only by the release itself and never moves: it is a copy
   of the signed manifest list, made after the signature, so a retried run finds a signed
-  tag and keeps it.
+  tag and keeps it. Its last job, `distribution`, starts `publish.yaml` in the
+  [distribution repository](https://github.com/podman-container-tools-community/distribution)
+  with a token of the organization's GitHub App (secrets `APP_AUTOMATION_CLIENT_ID` and
+  `APP_AUTOMATION_PRIVATE_KEY`, permission `actions: write` on that repository only), so
+  apt and dnf get the release within minutes. If it fails, the release is still
+  published and the distribution repository's schedule picks it up later.
 - [`images.yaml`](.github/workflows/images.yaml) (`workflow_call`) builds, tests, pushes
   and signs the images of one release from its archives, verified against the
   cosign-signed `checksums.txt`, with the current `Dockerfile`. `release.yaml` calls it

@@ -6,7 +6,8 @@ run-name: ${{ inputs.version }}
 # the images on ghcr.io through images.yaml. test.yaml (build and functional tests) has
 # to pass first, and the release stays a draft until the images are pushed. apt and dnf
 # get the packages through the distribution repository, which indexes the release assets
-# (github.com/podman-container-tools-community/distribution).
+# (github.com/podman-container-tools-community/distribution); the last job starts its
+# publish workflow.
 #
 # Runs on main only, so every release is built by the current pipeline and signed with
 # one identity: release.yaml@refs/heads/main for checksums.txt, images.yaml@refs/heads/main
@@ -172,3 +173,26 @@ jobs:
           latest="$(hack/upstream-releases.sh | tail -1)"
           gh release edit "${VERSION}" --repo "${GITHUB_REPOSITORY}" --draft=false \
             --latest="$([[ "${VERSION}" == "${latest}" ]] && echo true || echo false)"
+
+  # apt and dnf: starts the distribution repository's publish workflow, so the new
+  # packages are in its APT and RPM indices within minutes. Its schedule alone runs only
+  # about once a day and stays as the fallback, which also covers a failure here. The
+  # token is from the organization's GitHub App and can only start workflows there.
+  distribution:
+    needs: publish
+    runs-on: ubuntu-26.04
+    permissions: {}
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.APP_AUTOMATION_CLIENT_ID }}
+          private-key: ${{ secrets.APP_AUTOMATION_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: distribution
+          permission-actions: write
+
+      - name: Start the distribution publish workflow
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: gh workflow run publish.yaml --repo "${GITHUB_REPOSITORY_OWNER}/distribution" --ref main

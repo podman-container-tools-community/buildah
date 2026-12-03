@@ -120,9 +120,9 @@ all had patch releases in 2026), so there is no version list to maintain here.
 
 New upstream releases are picked up automatically, usually within six hours. Each
 release is built and tested ([`test/`](test)) before anything is published, then
-released here with binaries, packages and images on `ghcr.io`, all signed. The
-distribution repository adds the packages to its APT and RPM indices within about two
-hours.
+released here with binaries, packages and images on `ghcr.io`, all signed. Right
+after that, the distribution repository adds the packages to its APT and RPM indices,
+which takes a few minutes.
 
 Image tags: `vX.Y.Z` and `vX.Y.Z-immutable` always, `vX.Y` for the newest release of a
 minor, `vX` for the newest release of a major and `latest` for the newest upstream
