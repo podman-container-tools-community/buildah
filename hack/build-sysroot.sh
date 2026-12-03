@@ -9,8 +9,8 @@
 set -euo pipefail
 
 # renovate: datasource=github-release-attachments depName=seccomp/libseccomp
-LIBSECCOMP_VERSION=v2.6.1
-LIBSECCOMP_SHA256=501f66c667225d53791b97e1d7cf85ab764c297d04881f60f38f451c4b0ee1be
+LIBSECCOMP_VERSION=v2.6.2
+LIBSECCOMP_SHA256=6b845d352c6d7887d8d134c43d86850d40f5dcee11ad1675c18197ae4d869d42
 
 sysroot="$(realpath -m "$1")"
 work="$(mktemp -d)"
