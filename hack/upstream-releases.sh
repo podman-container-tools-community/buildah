@@ -31,7 +31,13 @@ for attempt in 1 2 3 4 5; do
   sleep $((attempt * 5))
 done
 
+# Only plain vX.Y.Z tags are passed on: the workflows use them as Git refs, in API paths
+# and as package versions.
 while read -r tag; do
+  if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "::warning::skipping upstream release ${tag}: not a vX.Y.Z tag" >&2
+    continue
+  fi
   if version_le "${MIN_VERSION}" "${tag}"; then
     echo "${tag}"
   fi

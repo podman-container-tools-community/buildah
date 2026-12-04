@@ -45,6 +45,14 @@ jobs:
           echo "::error::release.yaml must run on main (--ref main), not ${GITHUB_REF}"
           exit 1
 
+      # The version becomes a Git ref, part of API paths and the package version.
+      - name: Check version
+        run: |
+          if [[ ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must look like v1.2.3"
+            exit 1
+          fi
+
       # The tag anchors the GitHub release; goreleaser would otherwise create it on main.
       - name: Check tag
         env:
