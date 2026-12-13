@@ -48,6 +48,22 @@ jobs:
           MAX_RELEASES_PER_RUN: ${{ vars.MAX_RELEASES_PER_RUN || 10 }}
         run: |
           set -o pipefail
+          # gh api, tried again on anything but success and 404: GitHub answers a 5xx now
+          # and then, and with one request per upstream release a run would fail on it.
+          api() {
+            local attempt out
+            for attempt in 1 2 3 4; do
+              if out="$(gh api "$@" 2>&1)"; then
+                echo "${out}"
+                return 0
+              fi
+              if grep -q 'HTTP 404' <<<"${out}" || ((attempt == 4)); then
+                echo "${out}"
+                return 1
+              fi
+              sleep $((attempt * 5))
+            done
+          }
           # Assigned first: a failure inside the for list would go unnoticed.
           tags="$(hack/upstream-releases.sh | tac)"
           root="$(git rev-list --max-parents=0 HEAD | tail -1)"
@@ -55,7 +71,7 @@ jobs:
           for tag in ${tags}; do
             # Published release: done. Only "no release" (404) means work to do; any
             # other API error must not start a second release.
-            if published="$(gh api "repos/${GH_REPO}/releases/tags/${tag}" --jq .draft 2>&1)"; then
+            if published="$(api "repos/${GH_REPO}/releases/tags/${tag}" --jq .draft)"; then
               [[ "${published}" == true ]] || continue
             elif ! grep -q 'HTTP 404' <<<"${published}"; then
               echo "${published}" >&2
@@ -75,7 +91,7 @@ jobs:
             fi
             started=$((started + 1))
             # The tag anchors the GitHub release on the first commit; a retry keeps it.
-            if existing="$(gh api "repos/${GH_REPO}/git/ref/tags/${tag}" --jq .object.sha 2>&1)"; then
+            if existing="$(api "repos/${GH_REPO}/git/ref/tags/${tag}" --jq .object.sha)"; then
               echo "::notice::${tag} is tagged (${existing}) but has no published release, starting release.yaml again"
             elif grep -q 'HTTP 404' <<<"${existing}"; then
               echo "Tagging ${tag} at ${root}"

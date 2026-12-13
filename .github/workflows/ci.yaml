@@ -1,7 +1,7 @@
 name: ci
 
-# Builds and tests the newest upstream release of every minor version without
-# publishing anything. A pull request that only changes Markdown (README.md, CONTRIBUTING.md)
+# Builds and tests the newest upstream release of the last five minor versions without
+# publishing anything; older minors are not released again, so nothing builds them. A pull request that only changes Markdown (README.md, CONTRIBUTING.md)
 # builds nothing: the test job is skipped, and so is the fail gate, which counts as
 # passed. The workflow still runs for the required check, unlike a paths filter.
 
@@ -40,13 +40,13 @@ jobs:
             echo "build=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Newest release per minor, e.g. ["v1.26.11", ..., "v1.46.0"]
+      # Newest release of each of the last five minors, oldest first
       - id: versions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
-          versions="$(hack/upstream-releases.sh | tac | sort -uV -t. -k1,2 | jq -Rnc '[inputs]')"
+          versions="$(hack/upstream-releases.sh | tac | sort -uV -t. -k1,2 | tail -n 5 | jq -Rnc '[inputs]')"
           if [[ "${versions}" == "[]" ]]; then
             echo "::error::no upstream releases found"
             exit 1
