@@ -135,8 +135,9 @@ commit. The release's Git tag in this repository only anchors the GitHub release
 points at the repository's first commit) and never moves.
 
 Images are rebuilt without a new release when the Alpine base image or its packages
-change: weekly for the newest release of every minor, and after changes to the image
-definition. A rebuild takes the released archives, checks them against the
+change: weekly for the newest release of the last five minors, and after changes to the image
+definition. The images and tags of older minors stay as
+they were last built. A rebuild takes the released archives, checks them against the
 cosign-signed `checksums.txt` and builds the image with the current `Dockerfile`, so the
 images always contain exactly the released binaries. It updates every tag of that
 release except `vX.Y.Z-immutable`, which keeps the digest of the original release.

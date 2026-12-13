@@ -160,6 +160,11 @@ case "${mode}" in
     immutable="${target}:${VERSION}-immutable"
     if existing="$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "${immutable}" 2>&1)"; then
       echo "::notice::${immutable} exists already (${existing}) and is kept" >&2
+      # A release that was started again after its first run pushed the images: the
+      # release's files are from this run, the -immutable image from the first.
+      if [[ "${existing}" != "${digest}" ]]; then
+        echo "::warning::${immutable} (${existing}) is not the image pushed now (${digest}): it is from an earlier run of this release" >&2
+      fi
     elif grep -qiE 'not found|MANIFEST_UNKNOWN' <<<"${existing}"; then
       docker buildx imagetools create -t "${immutable}" "${target}@${digest}"
     else
