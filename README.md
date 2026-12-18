@@ -56,8 +56,9 @@ Like upstream's image, it has no entrypoint, so commands start with `buildah`.
 The image is Alpine with the static binary, BusyBox `sh` (no `bash`), `curl`, `tzdata`,
 `git` (build contexts from Git URLs), `newuidmap`/`newgidmap`, `fuse-overlayfs` and
 Alpine's `netavark` and `crun`. With `-e BUILDAH_ISOLATION=oci`, a privileged container can use
-OCI isolation with host networking, the image's default; private networks need a newer
-netavark than Alpine's with recent buildah releases. Alpine's own buildah and
+OCI isolation with host networking, the image's default. Images of buildah before 1.44
+take netavark 1.17 from Alpine 3.24: upstream supports netavark 2 only with buildah 1.44
+and newer. Alpine's own buildah and
 containers-common packages are not installed (`apk add buildah` would replace the
 static binary); `apk add` other tools as needed. For rootless builds, run as the `build`
 user (UID 1000, subordinate IDs 1-999 and 1001-65535 like upstream's image, storage in
@@ -135,7 +136,7 @@ commit. The release's Git tag in this repository only anchors the GitHub release
 points at the repository's first commit) and never moves.
 
 Images are rebuilt without a new release when the Alpine base image or its packages
-change: weekly for the newest release of the last five minors, and after changes to the image
+change: weekly for the newest release of the last five minors and of each major, and after changes to the image
 definition. The images and tags of older minors stay as
 they were last built. A rebuild takes the released archives, checks them against the
 cosign-signed `checksums.txt` and builds the image with the current `Dockerfile`, so the
