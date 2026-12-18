@@ -13,6 +13,10 @@ FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e2
 # changed ends up in /delta, so the final image adds one layer on top of Alpine's.
 FROM --platform=$BUILDPLATFORM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS delta
 ARG TARGETARCH
+# Alpine 3.25 ships netavark 2, which upstream supports only with Buildah 1.44 and
+# newer: true takes netavark 1.17 from Alpine 3.24 for older releases. 3.24's community
+# repository gets no more updates, but 1.17 is upstream's last 1.x anyway.
+ARG NETAVARK_1=""
 SHELL ["/bin/ash", "-euo", "pipefail", "-c"]
 # Versions come from the Alpine release the base image pins; apk cannot pin older ones,
 # because the repositories only keep the newest.
@@ -27,6 +31,11 @@ case "${TARGETARCH}" in
   *) echo "unsupported architecture ${TARGETARCH}" >&2; exit 1 ;;
 esac
 touch /marker
+netavark=netavark
+if [ "${NETAVARK_1}" = true ]; then
+  echo "@v3.24 https://dl-cdn.alpinelinux.org/alpine/v3.24/community" >> /rootfs/etc/apk/repositories
+  netavark=netavark@v3.24
+fi
 # git: build contexts from Git URLs. shadow-subids: newuidmap and newgidmap (file
 # capabilities) for rootless. fuse-overlayfs: rootless overlay where the kernel's is not
 # allowed. netavark: recent buildah releases refuse to create containers without it, even
@@ -34,7 +43,7 @@ touch /marker
 # crun: OCI runtime for --isolation oci; chroot stays the default (BUILDAH_ISOLATION).
 # curl, tzdata: scripts written for upstream's Fedora-based image.
 apk --root /rootfs --arch "${arch}" --no-cache --no-scripts add \
-  git shadow-subids fuse-overlayfs netavark crun curl tzdata
+  git shadow-subids fuse-overlayfs "${netavark}" crun curl tzdata
 
 # Unprivileged user for rootless builds, with its own storage volume. The subordinate ID
 # ranges are upstream's: they stay below 65536, so they also fit into a container that

@@ -42,7 +42,7 @@ are handled by Renovate.
 4. Open a pull request. Say what you changed, why, and how you tested it, and whether
    you used AI tools (see [AI guidance](#ai-guidance)).
 
-Every pull request builds the newest release of each of the last five minor versions, runs the tests
+Every pull request builds the newest release of each of the last five minor versions and of the newest minor of every major, runs the tests
 against it and lints the repository. You don't need to run anything locally to open a
 pull request, but if you want to, [Build and test locally](#build-and-test-locally) has
 the commands.
@@ -166,7 +166,7 @@ hack/image-test.sh                   builds the image from a dist directory, run
 test/                                bats tests for the binary and the image
 .github/actions/setup/               hide .build/ from Git, install Go and the mise tools, build the sysroot
 .github/workflows/test.yaml          build one release, run functional and image tests
-.github/workflows/ci.yaml            pull requests: test.yaml for the last five minors
+.github/workflows/ci.yaml            pull requests: test.yaml for the last five minors and each major
 .github/workflows/lint.yaml          pull requests: super-linter
 .github/workflows/sync.yaml          schedule and main: tag new releases, dispatch release.yaml on main
 .github/workflows/release.yaml       dispatch on main with a version: test.yaml, release, images.yaml, publish
@@ -306,7 +306,7 @@ Conventions:
 ### CI and release workflows
 
 - [`ci.yaml`](.github/workflows/ci.yaml) runs `test.yaml` on pull requests for the
-  newest release of the last five minor versions. Its `fail` job is the single required check: it
+  newest release of the last five minor versions and of the newest minor of every major. Its `fail` job is the single required check: it
   is skipped when everything passed (which counts as passed) and fails when a job failed
   or was cancelled. Keep it that way; do not make it run always.
 - [`sync.yaml`](.github/workflows/sync.yaml) runs every 6 hours, on every push to `main`
@@ -349,7 +349,7 @@ Conventions:
   fails when called on any other ref. The archives are downloaded by their exact names
   and have to be listed in the verified `checksums.txt`.
 - [`rebuild.yaml`](.github/workflows/rebuild.yaml) rebuilds images without a new release:
-  weekly for the newest release of the last five minors, after a merge to `main` that changes the
+  weekly for the newest release of the last five minors and of each major, after a merge to `main` that changes the
   `Dockerfile`, `packaging/image` or `hack/build-image.sh`, and on demand. It only lists
   the releases and calls `images.yaml` for each, which updates every tag of that release
   except `vX.Y.Z-immutable`. No toolchain is involved.
