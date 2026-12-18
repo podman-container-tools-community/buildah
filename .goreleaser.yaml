@@ -144,14 +144,15 @@ nfpms:
       signature:
         key_file: '{{ envOrDefault "GPG_KEY_PATH" "" }}'
     # Debian and Ubuntu ship /etc/containers in golang-github-containers-common, openSUSE
-    # in libcontainers-common.
+    # in libcontainers-common. crun, not "crun or runc": the runc of Docker
+    # (containerd.io) satisfies the alternative, so apt and dnf would leave out crun.
     overrides:
       deb:
         dependencies:
           - golang-github-containers-common | containers-common
           - netavark
         recommends:
-          - crun | runc
+          - crun
           - uidmap
           - fuse-overlayfs
           - passt
@@ -160,7 +161,7 @@ nfpms:
           - (containers-common or libcontainers-common)
           - netavark
         recommends:
-          - (crun or runc)
+          - crun
           - shadow-utils
           - fuse-overlayfs
           - passt
