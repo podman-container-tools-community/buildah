@@ -3,8 +3,9 @@ name: rebuild
 # Rebuilds the images of existing releases with the current Dockerfile (images.yaml),
 # so they pick up base image and package updates. The GitHub releases, packages and
 # vX.Y.Z-immutable tags are not touched.
-# By default only the newest release of each of the last five minors is rebuilt: older
-# minors get no upstream releases anymore, and their images stay as they are. The all
+# By default only the newest release of each of the last five minors and of the newest
+# minor of every major is rebuilt: older minors get no upstream releases anymore, and
+# their images stay as they are. The all
 # input rebuilds every release, the version input one release. Gated by the repository variable
 # RELEASES_ENABLED like sync.yaml.
 
@@ -21,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       all:
-        description: Rebuild every release instead of only the newest release of the last five minors
+        description: Rebuild every release instead of only the newest release of the last five minors and of each major
         type: boolean
         default: false
       version:
@@ -49,8 +50,8 @@ jobs:
           # Empty for schedule and push, which have no inputs.
           ALL: ${{ inputs.all }}
           ONLY: ${{ inputs.version }}
-          # Minors that still get rebuilds, counted from the newest. The images and tags
-          # of older ones stay as they are.
+          # Minors that still get rebuilds, counted from the newest, besides the newest
+          # minor of every major. The images and tags of older ones stay as they are.
           MINORS: 5
         run: |
           set -o pipefail
@@ -69,7 +70,8 @@ jobs:
               exit 1
             fi
             if [[ "${ALL:-false}" != "true" ]]; then
-              tags="$(tac <<< "${tags}" | sort -uV -t. -k1,2 | tail -n "${MINORS}")"
+              minors="$(tac <<< "${tags}" | sort -uV -t. -k1,2)"
+              tags="$({ tail -n "${MINORS}" <<< "${minors}"; tac <<< "${minors}" | sort -uV -t. -k1,1; } | sort -uV)"
             fi
           fi
           echo "versions=$(jq -Rnc '[inputs]' <<< "${tags}")" >> "$GITHUB_OUTPUT"

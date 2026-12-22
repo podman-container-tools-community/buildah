@@ -16,7 +16,8 @@
 # VERSION (also needed to pick the archives of a <release dir>), REVISION (the upstream
 # commit) and CREATED (its date, RFC 3339) are set by the workflows.
 # Needs Docker with buildx (a docker-container builder for --push), jq and, for --push,
-# cosign, the GitHub CLI (GH_TOKEN) and a login to the registry.
+# cosign, the GitHub CLI (GH_TOKEN) and a login to the registry. In a release dir,
+# VERSION also picks netavark's major version (see Dockerfile).
 set -euo pipefail
 
 NAME=buildah
@@ -80,8 +81,15 @@ if [[ "${#platforms[@]}" -eq 0 ]]; then
   exit 1
 fi
 
+# netavark 2 is only supported with Buildah 1.44 and newer; older releases get
+# netavark 1 (Dockerfile).
+version="${VERSION:-$(jq -r .tag "${src}/metadata.json")}"
+netavark1=""
+if [[ "$(printf '%s\n' "${version}" v1.44.0 | sort -V | head -1)" != v1.44.0 ]]; then
+  netavark1=true
+fi
 build() {
-  docker buildx build --quiet -f "${repo}/Dockerfile" "$@" "${ctx}" >/dev/null
+  docker buildx build --quiet --build-arg NETAVARK_1="${netavark1}" -f "${repo}/Dockerfile" "$@" "${ctx}" >/dev/null
 }
 
 case "${mode}" in

@@ -91,3 +91,20 @@ check='c="$(buildah from localhost/built)" && buildah run "$c" -- cat /seccomp /
   [[ "${output}" != *" 1.26."* ]] || skip "buildah 1.26 does not support #ref:subdirectory"
   run -0 --separate-stderr in_image "buildah build --quiet https://github.com/docker-library/hello-world.git#master:amd64"
 }
+
+# netavark 2 is only supported with buildah 1.44 and newer (Dockerfile, NETAVARK_1).
+@test "netavark major matches the buildah release" {
+  run -0 --separate-stderr docker run --rm "${IMAGE}" buildah --version
+  version="${output#buildah version }"
+  version="${version%% *}"
+  minor="${version#1.}"
+  minor="${minor%%.*}"
+  run -0 --separate-stderr docker run --rm "${IMAGE}" /usr/libexec/podman/netavark --version
+  netavark_major="${output##* }"
+  netavark_major="${netavark_major%%.*}"
+  if ((minor >= 44)); then
+    [[ "${netavark_major}" == 2 ]]
+  else
+    [[ "${netavark_major}" == 1 ]]
+  fi
+}
