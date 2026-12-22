@@ -163,6 +163,7 @@ hack/generate-sbom.sh                SPDX file for the C libraries in buildah, m
 hack/build-image.sh                  builds, pushes and signs the image from built or released binaries
 hack/functional-test.sh              runs test/functional.bats and test/signing.bats as root and rootless
 hack/image-test.sh                   builds the image from a dist directory, runs test/image.bats
+hack/prune-images.sh                 deletes image versions in ghcr.io that no tag needs anymore
 test/                                bats tests for the binary and the image
 .github/actions/setup/               hide .build/ from Git, install Go and the mise tools, build the sysroot
 .github/workflows/test.yaml          build one release, run functional and image tests
@@ -172,6 +173,7 @@ test/                                bats tests for the binary and the image
 .github/workflows/release.yaml       dispatch on main with a version: test.yaml, release, images.yaml, publish
 .github/workflows/images.yaml        called by release.yaml and rebuild.yaml: image build, test, push, signing
 .github/workflows/rebuild.yaml       weekly and on image changes: rebuild images from released binaries
+.github/workflows/prune.yaml         weekly after rebuild.yaml: delete image versions no tag needs
 .github/linters/                     actionlint and zizmor configuration for super-linter
 packaging/image/                     policy.json, containers.conf, registries.conf and storage.conf for the image
 renovate.json                        base image, action, mise tool and libseccomp updates
@@ -353,7 +355,14 @@ Conventions:
   `Dockerfile`, `packaging/image` or `hack/build-image.sh`, and on demand. It only lists
   the releases and calls `images.yaml` for each, which updates every tag of that release
   except `vX.Y.Z-immutable`. No toolchain is involved.
-- `sync.yaml` and `rebuild.yaml` do nothing until the repository variable
+- [`prune.yaml`](.github/workflows/prune.yaml) runs `hack/prune-images.sh` six hours
+  after the weekly rebuild. It keeps every package version reachable from a tag other
+  than the `sha256-<digest>` referrers tags (cosign signatures and GitHub attestations;
+  ghcr.io has no referrers API): the tagged manifest list, its children and their
+  referrers. It deletes the rest once it is seven days old, mostly manifest lists that
+  rebuilds replaced, with their signatures. A manual run only lists what it would delete
+  unless `dry_run` is false. Deleted versions can be restored for 30 days.
+- `sync.yaml`, `rebuild.yaml` and `prune.yaml` do nothing until the repository variable
   `RELEASES_ENABLED` is `true`, so pull requests can be merged without creating tags or
   releases. Setting that variable and starting releases by hand is the maintainer's
   call:

@@ -1,0 +1,45 @@
+name: prune
+
+# Deletes the image versions in ghcr.io that no tag needs anymore (hack/prune-images.sh):
+# the manifest lists that weekly rebuilds replaced, with their platform manifests and
+# their signature and attestation tags (sha256-<digest>). Everything a tag points at
+# (vX.Y.Z, vX.Y, vX, latest, vX.Y.Z-immutable), and its signatures and attestations,
+# stays. Versions younger than seven days are kept, so a push that is still running is
+# never touched. Deleted versions can be restored for 30 days in the package settings.
+# Runs after the weekly rebuild. Gated by the repository variable RELEASES_ENABLED like
+# sync.yaml.
+
+on:
+  schedule:
+    - cron: "23 10 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list what would be deleted
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    if: vars.RELEASES_ENABLED == 'true'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write # delete package versions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          # Empty for schedule, which has no inputs.
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: hack/prune-images.sh "${GITHUB_REPOSITORY_OWNER}" "${GITHUB_REPOSITORY#*/}"
