@@ -142,6 +142,8 @@ they were last built. A rebuild takes the released archives, checks them against
 cosign-signed `checksums.txt` and builds the image with the current `Dockerfile`, so the
 images always contain exactly the released binaries. It updates every tag of that
 release except `vX.Y.Z-immutable`, which keeps the digest of the original release.
+An image a rebuild replaced is deleted from ghcr.io a week later, with its signature and
+attestation; pin `vX.Y.Z-immutable` or its digest if you need an image that stays.
 
 ## Verify a binary
 
