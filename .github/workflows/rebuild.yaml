@@ -63,8 +63,15 @@ jobs:
             fi
             tags="${ONLY}"
           else
-            tags="$(gh release list --repo "${GITHUB_REPOSITORY}" --exclude-drafts --exclude-pre-releases \
-              --limit 1000 --json tagName --jq '.[].tagName' | sort -V)"
+            # Tried again: a 5xx here would skip the whole week's rebuild.
+            for attempt in 1 2 3 4; do
+              if tags="$(gh release list --repo "${GITHUB_REPOSITORY}" --exclude-drafts --exclude-pre-releases \
+                --limit 1000 --json tagName --jq '.[].tagName' | sort -V)"; then
+                break
+              fi
+              ((attempt < 4)) || exit 1
+              sleep $((attempt * 10))
+            done
             if [[ -z "${tags}" ]]; then
               echo "::error::no releases found"
               exit 1

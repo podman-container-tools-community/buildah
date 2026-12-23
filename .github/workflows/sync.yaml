@@ -48,12 +48,14 @@ jobs:
           MAX_RELEASES_PER_RUN: ${{ vars.MAX_RELEASES_PER_RUN || 10 }}
         run: |
           set -o pipefail
-          # gh api, tried again on anything but success and 404: GitHub answers a 5xx now
-          # and then, and with one request per upstream release a run would fail on it.
-          api() {
+          # gh for reads, tried again on anything but success and 404: GitHub answers a
+          # 5xx now and then, and with requests per upstream release a run would fail on
+          # it. Writes (tag, dispatch) run once: a 5xx can come after the write happened,
+          # and the next run picks up whatever is still missing.
+          retry() {
             local attempt out
             for attempt in 1 2 3 4; do
-              if out="$(gh api "$@" 2>&1)"; then
+              if out="$(gh "$@" 2>&1)"; then
                 echo "${out}"
                 return 0
               fi
@@ -64,6 +66,7 @@ jobs:
               sleep $((attempt * 5))
             done
           }
+          api() { retry api "$@"; }
           # Assigned first: a failure inside the for list would go unnoticed.
           tags="$(hack/upstream-releases.sh | tac)"
           root="$(git rev-list --max-parents=0 HEAD | tail -1)"
@@ -79,7 +82,7 @@ jobs:
               exit 1
             fi
             # A release run for the version (run-name) is queued or running: leave it alone.
-            active="$(gh run list --repo "${GH_REPO}" --workflow release.yaml --limit 100 \
+            active="$(retry run list --repo "${GH_REPO}" --workflow release.yaml --limit 100 \
               --json displayTitle,status \
               --jq '[.[] | select(.displayTitle == "'"${tag}"'" and .status != "completed")] | length')"
             if [[ "${active}" != 0 ]]; then
