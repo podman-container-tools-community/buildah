@@ -20,7 +20,7 @@ cp "$(dirname "$0")/musl-compat.h" "${sysroot}/"
 
 command -v gperf >/dev/null || sudo apt-get install -y --no-install-recommends gperf
 tarball="${work}/libseccomp-${LIBSECCOMP_VERSION#v}.tar.gz"
-curl -fsSLo "${tarball}" \
+curl -fsSL --retry 5 -o "${tarball}" \
   "https://github.com/seccomp/libseccomp/releases/download/${LIBSECCOMP_VERSION}/libseccomp-${LIBSECCOMP_VERSION#v}.tar.gz"
 sha256sum --check --strict <<<"${LIBSECCOMP_SHA256}  ${tarball}"
 mkdir "${work}/src"
