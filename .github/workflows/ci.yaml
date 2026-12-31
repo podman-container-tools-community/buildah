@@ -71,9 +71,10 @@ jobs:
       cache: true
 
   # Single job to mark as required: skipped (counts as passed) when everything passed,
-  # fails when any job above failed or was cancelled.
+  # fails when any job above did not succeed, also when it never got a runner. The test
+  # job may be skipped (only Markdown changed), which success() does not count as passed.
   fail:
-    if: ${{ cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure') }}
+    if: ${{ cancelled() || needs.versions.result != 'success' || (!success() && needs.test.result != 'skipped') }}
     needs:
       - versions
       - test
